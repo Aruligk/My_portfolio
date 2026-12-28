@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aruli G K | Interactive 3D AI & Data Science Portfolio</title>
+
+    <!-- Google Fonts: Inter, Space Grotesk, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#040714',
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'float-delayed': 'float 6s ease-in-out 2s infinite',
+                        'float-slow': 'float 8s ease-in-out 1s infinite',
+                        'pulse-glow': 'pulseGlow 3.5s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { opacity: '0.55', transform: 'scale(1)' },
+                            '50%': { opacity: '0.95', transform: 'scale(1.04)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Dynamic Accent Theme Variables */
+        :root {
+            --accent: #00f0ff;
+            --accent-rgb: 0, 240, 255;
+            --accent-secondary: #6366f1;
+            --accent-secondary-rgb: 99, 102, 241;
+        }
+
+        body {
+            background-color: #040714;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #040714; }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, var(--accent), var(--accent-secondary));
+            border-radius: 9999px;
+        }
+
+        /* Full-screen Three.js Canvas */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Dynamic Accent Utility Classes */
+        .accent-text { color: var(--accent); }
+        .accent-border { border-color: rgba(var(--accent-rgb), 0.35); }
+        .accent-bg-soft { background-color: rgba(var(--accent-rgb), 0.12); }
+        .accent-glow { box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.28); }
+        .accent-gradient-btn {
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary));
+            box-shadow: 0 8px 25px rgba(var(--accent-rgb), 0.25);
+        }
+        .accent-gradient-btn:hover {
+            box-shadow: 0 12px 32px rgba(var(--accent-rgb), 0.42);
+        }
+
+        .text-gradient {
+            background: linear-gradient(135deg, #ffffff 0%, var(--accent) 55%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Glassmorphism Surfaces */
+        .glass-panel {
+            background: rgba(8, 13, 32, 0.62);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+        }
+
+        /* 3D Spotlight Glass Cards */
+        .glass-card {
+            position: relative;
+            background: rgba(11, 17, 42, 0.58);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            transition: transform 0.22s ease-out, border-color 0.3s ease, box-shadow 0.3s ease;
+            transform-style: preserve-3d;
+            will-change: transform;
+            overflow: hidden;
+        }
+
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(360px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(var(--accent-rgb), 0.16), transparent 65%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glass-card:hover::before { opacity: 1; }
+
+        .glass-card:hover {
+            border-color: rgba(var(--accent-rgb), 0.55);
+            box-shadow: 0 18px 42px -12px rgba(var(--accent-rgb), 0.24), 0 0 22px rgba(var(--accent-secondary-rgb), 0.18);
+        }
+
+        .glass-card > * { position: relative; z-index: 1; }
+
+        /* Holographic Profile Frame with Specular Glare & Scanlines */
+        .holo-frame {
+            position: relative;
+            border-radius: 1.5rem;
+            padding: 3px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-secondary), #a855f7, var(--accent));
+            background-size: 300% 300%;
+            animation: holoGradient 6s ease infinite;
+            transform-style: preserve-3d;
+            box-shadow: 0 0 42px rgba(var(--accent-rgb), 0.22), 0 0 80px rgba(var(--accent-secondary-rgb), 0.18);
+            transition: transform 0.18s ease-out;
+        }
+
+        @keyframes holoGradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .holo-scanlines {
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(var(--accent-rgb), 0.05) 0px,
+                rgba(var(--accent-rgb), 0.05) 1px,
+                transparent 1px,
+                transparent 4px
+            );
+        }
+
+        .holo-glare {
+            background: radial-gradient(280px circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255, 255, 255, 0.24), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+        .holo-frame:hover .holo-glare { opacity: 1; }
+
+        .depth-badge {
+            transform: translateZ(42px);
+        }
+
+        /* Typing Cursor */
+        .typing-cursor {
+            display: inline-block;
+            width: 3px;
+            height: 1.15em;
+            background-color: var(--accent);
+            margin-left: 4px;
+            vertical-align: middle;
+            animation: blink 0.85s step-end infinite;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* Scroll Reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(26px);
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        /* Active Filter Button */
+        .filter-btn.active {
+            background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.22), rgba(var(--accent-secondary-rgb), 0.3));
+            border-color: var(--accent);
+            color: #ffffff;
+            box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.28);
+        }
+
+        /* Bottom-Left Scroll-to-Top Button */
+        #scroll-top-btn {
+            position: fixed;
+            bottom: 24px;
+            left: 24px;
+            z-index: 90;
+            width: 54px;
+            height: 54px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(8, 13, 32, 0.78);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(var(--accent-rgb), 0.35);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), 0 0 16px rgba(var(--accent-rgb), 0.2);
+            opacity: 0;
+            transform: translateY(18px) scale(0.8);
+            pointer-events: none;
+            transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+
+        #scroll-top-btn.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        #scroll-top-btn:hover {
+            transform: translateY(-4px) scale(1.08);
+            box-shadow: 0 12px 32px rgba(var(--accent-rgb), 0.45), 0 0 24px rgba(var(--accent-rgb), 0.4);
+        }
+
+        #scroll-progress-circle {
+            transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+            stroke: var(--accent);
+        }
+
+        /* 3D Interactive Draggable Skill Globe */
+        #skill-globe-stage {
+            position: relative;
+            width: 100%;
+            height: 360px;
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            overflow: hidden;
+        }
+        #skill-globe-stage:active { cursor: grabbing; }
+
+        .globe-tag {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform-origin: center center;
+            white-space: nowrap;
+            padding: 6px 14px;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            font-family: 'Space Grotesk', sans-serif;
+            background: rgba(11, 17, 42, 0.78);
+            border: 1px solid rgba(var(--accent-rgb), 0.35);
+            color: #f8fafc;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+            will-change: transform, opacity;
+            pointer-events: auto;
+            transition: border-color 0.25s ease, color 0.25s ease;
+        }
+        .globe-tag:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.45);
+        }
+
+        /* Skill Proficiency Bars */
+        .skill-bar-fill {
+            width: 0%;
+            transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+            background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
+        }
+
+        /* Print Styles for Resume Modal */
+        @media print {
+            body * { visibility: hidden; }
+            #resume-printable, #resume-printable * { visibility: visible; }
+            #resume-printable {
+                position: fixed;
+                inset: 0;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                padding: 24px !important;
+                box-shadow: none !important;
+                border: none !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            #resume-printable .no-print { display: none !important; }
+            #resume-printable h2, #resume-printable h3, #resume-printable strong { color: #0f172a !important; }
+            #resume-printable p, #resume-printable li { color: #334155 !important; }
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-400/30 selection:text-white">
+
+    <!-- Full-Screen Three.js WebGL Background -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- BOTTOM-LEFT: Floating Scroll-to-Top Arrow with SVG Progress Ring -->
+    <button id="scroll-top-btn" aria-label="Scroll to top" title="Back to Top">
+        <svg class="absolute inset-0 w-full h-full" viewBox="0 0 54 54">
+            <circle cx="27" cy="27" r="23" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2.5"></circle>
+            <circle id="scroll-progress-circle" cx="27" cy="27" r="23" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-dasharray="144.51" stroke-dashoffset="144.51"></circle>
+        </svg>
+        <i class="fa-solid fa-arrow-up text-white text-sm relative z-10 accent-text"></i>
+    </button>
+
+    <!-- BOTTOM-RIGHT: 3D Control HUD (Warp, Accent Theme Switcher, Play/Pause) -->
+    <div style="bottom: 24px; right: 24px; z-index: 90;" class="fixed flex items-center gap-2 glass-panel px-3 py-2 rounded-full border accent-border shadow-xl">
+        <!-- Warp Toggle -->
+        <button id="warp-toggle-btn" title="Toggle 3D Hyperspace Warp" class="flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white transition-colors px-2.5 py-1 rounded-full hover:bg-white/10">
+            <i class="fa-solid fa-bolt accent-text"></i>
+            <span id="warp-label" class="hidden sm:inline">Warp</span>
+        </button>
+
+        <div class="w-px h-4 bg-white/15"></div>
+
+        <!-- 3D Accent Theme Switcher Dots -->
+        <div class="flex items-center gap-1.5 px-1" title="Switch 3D Accent Theme">
+            <button data-theme="cyan" aria-label="Cyber Cyan Theme" class="theme-dot w-4 h-4 rounded-full bg-[#00f0ff] ring-2 ring-white scale-110 transition-transform"></button>
+            <button data-theme="violet" aria-label="Quantum Violet Theme" class="theme-dot w-4 h-4 rounded-full bg-[#a855f7] opacity-75 hover:opacity-100 transition-transform"></button>
+            <button data-theme="emerald" aria-label="Matrix Emerald Theme" class="theme-dot w-4 h-4 rounded-full bg-[#10b981] opacity-75 hover:opacity-100 transition-transform"></button>
+        </div>
+
+        <div class="w-px h-4 bg-white/15"></div>
+
+        <!-- Pause / Play 3D -->
+        <button id="motion-toggle-btn" title="Pause or Resume 3D Background" class="flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white transition-colors px-2 py-1 rounded-full hover:bg-white/10">
+            <i id="motion-icon" class="fa-solid fa-pause accent-text"></i>
+            <span id="motion-label" class="hidden md:inline">3D On</span>
+        </button>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-24 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Sticky Glassmorphic Navbar -->
+    <header class="fixed top-0 left-0 right-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+            <nav class="glass-panel rounded-2xl px-5 py-3.5 flex items-center justify-between">
+                <!-- Brand Logo -->
+                <a href="#home" class="flex items-center gap-2.5 group">
+                    <div class="w-9 h-9 rounded-xl accent-gradient-btn flex items-center justify-center font-display font-bold text-obsidian text-sm group-hover:scale-105 transition-transform">
+                        AG
+                    </div>
+                    <span class="font-display font-bold tracking-wider text-white text-lg">
+                        ARULI<span class="accent-text">.GK</span>
+                    </span>
+                </a>
+
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+                    <a href="#home" class="hover:text-white transition-colors">Home</a>
+                    <a href="#projects" class="hover:text-white transition-colors">Projects</a>
+                    <a href="#skills" class="hover:text-white transition-colors">Skills</a>
+                    <a href="#experience" class="hover:text-white transition-colors">Experience</a>
+                    <a href="#contact" class="hover:text-white transition-colors">Contact</a>
+                </div>
+
+                <!-- View Resume CTA + Mobile Menu Button -->
+                <div class="flex items-center gap-2.5">
+                    <button id="open-resume-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg accent-bg-soft border accent-border text-white hover:brightness-125 accent-glow text-[13px] leading-[1.2] font-semibold whitespace-nowrap transition-all">
+                        <i class="fa-regular fa-file-lines accent-text text-[14px]"></i>
+                        <span>View Resume</span>
+                    </button>
+
+                    <button id="mobile-menu-btn" aria-label="Toggle Menu" class="md:hidden p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Mobile Dropdown Menu -->
+            <div id="mobile-menu" class="hidden md:hidden mt-2 glass-panel rounded-2xl p-3 flex flex-col gap-1 text-sm font-medium text-slate-200">
+                <a href="#home" class="mobile-link px-4 py-2.5 rounded-xl hover:bg-white/10 transition-colors">Home</a>
+                <a href="#projects" class="mobile-link px-4 py-2.5 rounded-xl hover:bg-white/10 transition-colors">Projects</a>
+                <a href="#skills" class="mobile-link px-4 py-2.5 rounded-xl hover:bg-white/10 transition-colors">Skills</a>
+                <a href="#experience" class="mobile-link px-4 py-2.5 rounded-xl hover:bg-white/10 transition-colors">Experience</a>
+                <a href="#contact" class="mobile-link px-4 py-2.5 rounded-xl hover:bg-white/10 transition-colors">Contact</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="relative z-10">
+
+        <!-- 1. HERO SECTION -->
+        <section id="home" class="min-h-screen flex items-center pt-28 pb-20 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+
+                <!-- Left Column -->
+                <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                    <!-- Availability & Location Badge -->
+                    <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-panel border accent-border text-xs sm:text-sm font-medium text-slate-200">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Open to AI & Data Science Internships • <span class="accent-text font-semibold">Dharapuram/Tiruppur, TN</span>
+                    </div>
+
+                    <!-- Kinetic Headline -->
+                    <h1 class="font-display text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-tight">
+                        Hi, I'm <span class="text-gradient">Aruli G K</span>
+                    </h1>
+
+                    <!-- Animated Typing Subtitle -->
+                    <div class="text-xl sm:text-2xl font-display font-semibold text-slate-200 h-9 flex items-center justify-center lg:justify-start">
+                        <span class="accent-text font-mono mr-2">&gt;</span>
+                        <span id="typed-text"></span><span class="typing-cursor"></span>
+                    </div>
+
+                    <!-- Summary -->
+                    <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto lg:mx-0">
+                        B.Tech Artificial Intelligence and Data Science student (CGPA 7.2) with a strong foundation in Python programming and hands-on experience building and deploying live AI web applications. Click anywhere on the 3D background to trigger a neural shockwave.
+                    </p>
+
+                    <!-- Primary CTAs -->
+                    <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
+                        <a href="#projects" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl accent-gradient-btn text-obsidian font-bold text-sm sm:text-base hover:-translate-y-0.5 transition-all">
+                            <i class="fa-solid fa-rocket"></i>
+                            Explore Live AI Apps
+                        </a>
+
+                        <button id="hero-resume-btn" class="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl glass-panel border accent-border text-white font-semibold text-sm sm:text-base hover:-translate-y-0.5 transition-all">
+                            <i class="fa-regular fa-file-lines accent-text"></i>
+                            View Resume
+                        </button>
+
+                        <a href="#contact" class="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl glass-panel border border-white/15 hover:border-white/40 text-slate-200 hover:text-white font-semibold text-sm sm:text-base hover:-translate-y-0.5 transition-all">
+                            <i class="fa-solid fa-paper-plane accent-text"></i>
+                            Contact Me
+                        </a>
+                    </div>
+
+                    <!-- Quick Social Icons -->
+                    <div class="flex items-center justify-center lg:justify-start gap-3 pt-2">
+                        <a href="https://github.com/Aruligk" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="w-11 h-11 rounded-xl glass-panel border border-white/10 hover:border-white/40 flex items-center justify-center text-slate-200 hover:text-white hover:-translate-y-0.5 transition-all">
+                            <i class="fa-brands fa-github text-lg"></i>
+                        </a>
+                        <a href="https://www.linkedin.com/in/aruli-g-k-5175432a3" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="w-11 h-11 rounded-xl glass-panel border border-white/10 hover:border-sky-400/60 flex items-center justify-center text-sky-400 hover:-translate-y-0.5 transition-all">
+                            <i class="fa-brands fa-linkedin-in text-lg"></i>
+                        </a>
+                        <button onclick="copyToClipboard('its_tamil', 'Discord ID')" aria-label="Copy Discord ID" title="Copy Discord ID: its_tamil" class="inline-flex items-center gap-2 h-11 px-4 rounded-xl glass-panel border border-white/10 hover:border-purple-400/60 text-purple-300 hover:text-white text-xs font-mono hover:-translate-y-0.5 transition-all">
+                            <i class="fa-brands fa-discord text-base"></i>
+                            <span>its_tamil</span>
+                            <i class="fa-regular fa-copy opacity-75"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: 3D Holographic Profile Showcase -->
+                <div class="lg:col-span-5 flex justify-center">
+                    <div class="relative w-full max-w-sm sm:max-w-md" style="perspective: 1100px;">
+                        <!-- Ambient Glow -->
+                        <div class="absolute -inset-5 rounded-full blur-3xl animate-pulse-glow pointer-events-none" style="background: radial-gradient(circle, rgba(var(--accent-rgb), 0.25), rgba(var(--accent-secondary-rgb), 0.16), transparent 70%);"></div>
+
+                        <!-- 3D Tilt Holographic Card -->
+                        <div id="holo-profile-card" class="holo-frame relative z-10">
+                            <div class="bg-[#070b1e] rounded-[1.35rem] overflow-hidden relative">
+                                <!-- Specular Glare & Scanlines -->
+                                <div class="holo-glare absolute inset-0 pointer-events-none z-20"></div>
+                                <div class="holo-scanlines absolute inset-0 pointer-events-none z-10"></div>
+
+                                <!-- Profile Image with Styled Monogram Fallback -->
+                                <img
+                                    id="profile-img"
+                                    src="IMG-20261227-WA0003.jpg"
+                                    alt="Aruli G K - AI & Data Science Engineer"
+                                    onerror="this.classList.add('hidden'); document.getElementById('profile-fallback').classList.remove('hidden');"
+                                    class="w-full h-[390px] sm:h-[440px] object-cover object-top block"
+                                >
+                                <div id="profile-fallback" class="hidden w-full h-[390px] sm:h-[440px] flex flex-col items-center justify-center bg-gradient-to-br from-[#0b132b] via-[#111c44] to-[#050816] text-center p-6">
+                                    <div class="w-28 h-28 rounded-3xl accent-gradient-btn flex items-center justify-center font-display font-bold text-4xl text-obsidian mb-4 shadow-2xl">
+                                        AG
+                                    </div>
+                                    <p class="font-display font-bold text-white text-xl">Aruli G K</p>
+                                    <p class="text-xs accent-text font-mono mt-1">AI & Data Science</p>
+                                </div>
+
+                                <!-- Bottom Overlay Caption -->
+                                <div class="absolute bottom-0 inset-x-0 p-5 z-20 bg-gradient-to-t from-[#040714] via-[#040714]/85 to-transparent">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <p class="font-display font-bold text-white text-lg">Aruli G K</p>
+                                            <p class="text-xs accent-text font-medium">Dharapuram/Tiruppur, TN</p>
+                                        </div>
+                                        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-semibold flex items-center gap-1.5">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                                            Available
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Floating 3D translateZ Badges -->
+                            <div class="depth-badge hidden sm:flex items-center gap-2 glass-panel px-3.5 py-2 rounded-xl border accent-border text-xs font-semibold text-white absolute -top-4 -left-6 z-30 animate-float shadow-xl">
+                                <i class="fa-solid fa-layer-group accent-text"></i>
+                                5+ Live AI Apps
+                            </div>
+
+                            <div class="depth-badge hidden sm:flex items-center gap-2 glass-panel px-3.5 py-2 rounded-xl border border-indigo-400/40 text-xs font-semibold text-white absolute top-1/3 -right-7 z-30 animate-float-delayed shadow-xl">
+                                <i class="fa-solid fa-graduation-cap text-indigo-400"></i>
+                                B.Tech AI & DS
+                            </div>
+
+                            <div class="depth-badge hidden sm:flex items-center gap-2 glass-panel px-3.5 py-2 rounded-xl border border-purple-400/40 text-xs font-semibold text-white absolute -bottom-4 -left-4 z-30 animate-float-slow shadow-xl">
+                                <i class="fa-solid fa-location-dot text-purple-400"></i>
+                                Dharapuram/Tiruppur, TN
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. INTERACTIVE 3D PROJECTS SHOWCASE -->
+        <section id="projects" class="py-24 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-7xl mx-auto">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 reveal">
+                    <div>
+                        <p class="accent-text font-mono font-semibold text-xs uppercase tracking-widest mb-2">Deployed Work</p>
+                        <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white">
+                            Interactive <span class="text-gradient">3D Projects</span>
+                        </h2>
+                    </div>
+
+                    <!-- Filter Tabs -->
+                    <div class="flex flex-wrap gap-2.5" role="tablist">
+                        <button class="filter-btn active px-4 py-2 rounded-xl glass-panel text-sm font-semibold text-slate-300 border border-white/10 transition-all" data-filter="all">All (6)</button>
+                        <button class="filter-btn px-4 py-2 rounded-xl glass-panel text-sm font-semibold text-slate-300 border border-white/10 transition-all" data-filter="ai">AI Apps (5)</button>
+                        <button class="filter-btn px-4 py-2 rounded-xl glass-panel text-sm font-semibold text-slate-300 border border-white/10 transition-all" data-filter="web">Web Dev (1)</button>
+                    </div>
+                </div>
+
+                <!-- Projects Grid (Populated cleanly via JS for modal synchronization) -->
+                <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </section>
+
+        <!-- 3. INTERACTIVE 3D DRAGGABLE SKILL GLOBE + CATEGORIZED SKILL MATRIX -->
+        <section id="skills" class="py-24 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center max-w-2xl mx-auto mb-14 reveal">
+                    <p class="accent-text font-mono font-semibold text-xs uppercase tracking-widest mb-2">Capabilities</p>
+                    <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white">
+                        3D Skill Globe & <span class="text-gradient">Tech Matrix</span>
+                    </h2>
+                    <p class="text-slate-400 text-sm mt-2">Click and drag the 3D skill sphere to spin it in any direction.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- Left: Interactive 3D Draggable Skill Globe -->
+                    <div class="lg:col-span-5 glass-panel rounded-3xl p-4 border accent-border relative reveal">
+                        <div class="flex items-center justify-between px-3 pt-2 pb-1">
+                            <span class="text-xs font-mono accent-text flex items-center gap-2">
+                                <i class="fa-solid fa-globe animate-spin" style="animation-duration: 10s;"></i>
+                                3D Interactive Sphere
+                            </span>
+                            <span class="text-[11px] text-slate-400">Drag to rotate</span>
+                        </div>
+                        <div id="skill-globe-stage"></div>
+                    </div>
+
+                    <!-- Right: Categorized Skill Cards with Animated Proficiency Bars -->
+                    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5 reveal">
+                        <!-- Languages -->
+                        <div class="tilt-card glass-card rounded-2xl p-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-xl accent-bg-soft border accent-border flex items-center justify-center accent-text">
+                                    <i class="fa-brands fa-python text-lg"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-white text-lg">Languages</h3>
+                            </div>
+                            <div class="space-y-3">
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-slate-200 font-medium">Python</span>
+                                        <span class="accent-text font-mono">85%</span>
+                                    </div>
+                                    <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                                        <div class="skill-bar-fill h-full rounded-full" data-width="85%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-slate-200 font-medium">Problem Solving & Logic</span>
+                                        <span class="accent-text font-mono">82%</span>
+                                    </div>
+                                    <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                                        <div class="skill-bar-fill h-full rounded-full" data-width="82%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Web Development -->
+                        <div class="tilt-card glass-card rounded-2xl p-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
+                                    <i class="fa-solid fa-code text-lg"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-white text-lg">Web Development</h3>
+                            </div>
+                            <div class="space-y-3">
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-slate-200 font-medium">HTML5 & Semantic Markup</span>
+                                        <span class="accent-text font-mono">90%</span>
+                                    </div>
+                                    <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                                        <div class="skill-bar-fill h-full rounded-full" data-width="90%"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs mb-1">
+                                        <span class="text-slate-200 font-medium">CSS3 (Grid, Flexbox, Responsive)</span>
+                                        <span class="accent-text font-mono">88%</span>
+                                    </div>
+                                    <div class="h-2 rounded-full bg-white/10 overflow-hidden">
+                                        <div class="skill-bar-fill h-full rounded-full" data-width="88%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tools & AI -->
+                        <div class="tilt-card glass-card rounded-2xl p-6">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-400">
+                                    <i class="fa-solid fa-robot text-lg"></i>
+                                </div>
+                                <h3 class="font-display font-bold text-white text-lg">Tools & AI</h3>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">Git & GitHub</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">VS Code</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">ChatGPT</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">Claude</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">Render</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-200">MS Word / Excel / PPT</span>
+                            </div>
+                        </div>
+
+                        <!-- Languages Spoken -->
+                        <div class="tilt-card glass-card rounded-2xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+                                        <i class="fa-solid fa-language text-lg"></i>
+                                    </div>
+                                    <h3 class="font-display font-bold text-white text-lg">Languages Spoken</h3>
+                                </div>
+                                <div class="space-y-2.5">
+                                    <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/5 border border-white/10">
+                                        <span class="text-sm font-semibold text-white">English</span>
+                                        <span class="text-xs accent-text font-mono">Professional</span>
+                                    </div>
+                                    <div class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/5 border border-white/10">
+                                        <span class="text-sm font-semibold text-white">Tamil</span>
+                                        <span class="text-xs text-emerald-400 font-mono">Native</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. EXPERIENCE, EDUCATION & CORE STRENGTHS TIMELINE -->
+        <section id="experience" class="py-24 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-5xl mx-auto">
+                <div class="text-center mb-14 reveal">
+                    <p class="accent-text font-mono font-semibold text-xs uppercase tracking-widest mb-2">Journey</p>
+                    <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white">
+                        Experience & <span class="text-gradient">Education</span>
+                    </h2>
+                </div>
+
+                <!-- Timeline -->
+                <div class="relative border-l-2 border-white/15 ml-4 sm:ml-6 space-y-8 pl-8 sm:pl-10 mb-14">
+                    <!-- Internship -->
+                    <div class="relative reveal">
+                        <span class="absolute -left-[41px] sm:-left-[49px] top-2 w-5 h-5 rounded-full bg-obsidian border-2 accent-border accent-glow"></span>
+                        <div class="tilt-card glass-card rounded-2xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <span class="px-3 py-1 rounded-full text-xs font-semibold accent-bg-soft accent-text border accent-border">Internship Experience</span>
+                                <span class="text-xs font-mono text-slate-400">Chennai, Tamil Nadu</span>
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-white">Intern — Shanthi IT Solutions</h3>
+                            <ul class="mt-3 space-y-2 text-sm text-slate-300 list-disc list-inside">
+                                <li>Gained hands-on exposure to the web application development lifecycle, including design, implementation, and maintenance practices.</li>
+                                <li>Assisted with real development tasks under senior guidance, strengthening practical coding and debugging skills.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- B.Tech -->
+                    <div class="relative reveal">
+                        <span class="absolute -left-[41px] sm:-left-[49px] top-2 w-5 h-5 rounded-full bg-obsidian border-2 border-indigo-400 shadow-[0_0_12px_#6366f1]"></span>
+                        <div class="tilt-card glass-card rounded-2xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">2023 – 2027</span>
+                                <span class="text-xs font-mono font-semibold accent-text">CGPA: 7.2</span>
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-white">B.Tech, Artificial Intelligence and Data Science</h3>
+                            <p class="text-sm text-slate-300 mt-1">Erode Sengunthar Engineering College, Erode</p>
+                        </div>
+                    </div>
+
+                    <!-- HSC -->
+                    <div class="relative reveal">
+                        <span class="absolute -left-[41px] sm:-left-[49px] top-2 w-5 h-5 rounded-full bg-obsidian border-2 border-purple-400 shadow-[0_0_12px_#a855f7]"></span>
+                        <div class="tilt-card glass-card rounded-2xl p-6">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                <span class="px-3 py-1 rounded-full text-xs font-semibold bg-purple-500/20 text-purple-300 border border-purple-400/30">2023</span>
+                                <span class="text-xs font-mono font-semibold text-purple-300">Percentage: 72%</span>
+                            </div>
+                            <h3 class="font-display text-xl font-bold text-white">HSC (Computer Science)</h3>
+                            <p class="text-sm text-slate-300 mt-1">Veveaham Matric Hr. Sec. School, Dharapuram</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Core Strengths Highlight Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 reveal">
+                    <div class="tilt-card glass-card rounded-2xl p-5">
+                        <div class="w-10 h-10 rounded-xl accent-bg-soft accent-text flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <h4 class="font-display font-bold text-white text-base">Self-Driven Learner</h4>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Quickly adapts to new tools, frameworks, and technical concepts with curiosity and discipline.</p>
+                    </div>
+                    <div class="tilt-card glass-card rounded-2xl p-5">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-cubes"></i>
+                        </div>
+                        <h4 class="font-display font-bold text-white text-base">Independent Full-Project Builder</h4>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Strong initiative with a proven track record of independently building and deploying live applications.</p>
+                    </div>
+                    <div class="tilt-card glass-card rounded-2xl p-5">
+                        <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center mb-3">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </div>
+                        <h4 class="font-display font-bold text-white text-base">AI-Accelerated Prototyping</h4>
+                        <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">Leverages ChatGPT & Claude effectively to accelerate learning, debugging, and rapid prototyping.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. INTERACTIVE CONTACT HUB -->
+        <section id="contact" class="py-24 px-4 sm:px-6 lg:px-8">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center max-w-2xl mx-auto mb-14 reveal">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-panel border accent-border text-xs font-mono accent-text mb-3">
+                        <i class="fa-solid fa-location-dot"></i>
+                        Dharapuram/Tiruppur, TN
+                    </div>
+                    <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white">
+                        Interactive <span class="text-gradient">Contact Hub</span>
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base mt-3">
+                        Click any card to copy details instantly or send a direct message below.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    <!-- Contact Cards -->
+                    <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 reveal">
+                        <!-- Email -->
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl accent-bg-soft border accent-border flex items-center justify-center accent-text">
+                                    <i class="fa-solid fa-envelope text-lg"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-slate-400">Email</p>
+                                    <p class="text-sm font-semibold text-white truncate">tamilaruli@gmail.com</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <a href="mailto:tamilaruli@gmail.com" class="flex-1 text-center py-2 rounded-lg accent-bg-soft hover:brightness-125 accent-text text-xs font-semibold border accent-border transition-all">Send Mail</a>
+                                <button onclick="copyToClipboard('tamilaruli@gmail.com', 'Email')" class="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 text-xs font-semibold transition-colors"><i class="fa-regular fa-copy"></i> Copy</button>
+                            </div>
+                        </div>
+
+                        <!-- Phone -->
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-400">
+                                    <i class="fa-solid fa-phone text-lg"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-slate-400">Phone</p>
+                                    <p class="text-sm font-semibold text-white">+91 8778969843</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-2">
+                                <a href="tel:+918778969843" class="flex-1 text-center py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500 text-indigo-200 hover:text-white text-xs font-semibold transition-colors">Call Now</a>
+                                <button onclick="copyToClipboard('+91 8778969843', 'Phone')" class="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 text-xs font-semibold transition-colors"><i class="fa-regular fa-copy"></i> Copy</button>
+                            </div>
+                        </div>
+
+                        <!-- Discord -->
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-400">
+                                    <i class="fa-brands fa-discord text-lg"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-slate-400">Discord ID</p>
+                                    <p class="text-sm font-semibold text-white font-mono">its_tamil</p>
+                                </div>
+                            </div>
+                            <button onclick="copyToClipboard('its_tamil', 'Discord ID')" class="w-full py-2 rounded-lg bg-purple-500/20 hover:bg-purple-500 text-purple-200 hover:text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2">
+                                <i class="fa-regular fa-copy"></i> Copy Discord ID
+                            </button>
+                        </div>
+
+                        <!-- Location -->
+                        <div class="glass-card rounded-2xl p-5 flex flex-col justify-between gap-4">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+                                    <i class="fa-solid fa-location-dot text-lg"></i>
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-xs text-slate-400">Location</p>
+                                    <p class="text-sm font-semibold text-white">Dharapuram/Tiruppur, TN</p>
+                                </div>
+                            </div>
+                            <div class="text-xs text-emerald-300 bg-emerald-500/10 border border-emerald-400/20 rounded-lg py-2 px-3 text-center font-medium">
+                                Open to Remote & On-Site Roles
+                            </div>
+                        </div>
+
+                        <!-- GitHub -->
+                        <a href="https://github.com/Aruligk" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-5 flex items-center justify-between group">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-white text-xl">
+                                    <i class="fa-brands fa-github"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-400">GitHub</p>
+                                    <p class="text-sm font-semibold text-white group-hover:underline">github.com/Aruligk</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-white transition-colors"></i>
+                        </a>
+
+                        <!-- LinkedIn -->
+                        <a href="https://www.linkedin.com/in/aruli-g-k-5175432a3" target="_blank" rel="noopener noreferrer" class="glass-card rounded-2xl p-5 flex items-center justify-between group">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 text-xl">
+                                    <i class="fa-brands fa-linkedin-in"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-400">LinkedIn</p>
+                                    <p class="text-sm font-semibold text-white group-hover:text-sky-400 transition-colors">Aruli G K</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-slate-400 group-hover:text-sky-400 transition-colors"></i>
+                        </a>
+                    </div>
+
+                    <!-- Interactive Contact Form -->
+                    <div class="lg:col-span-5 glass-panel rounded-2xl p-6 sm:p-8 border border-white/10 reveal">
+                        <h3 class="font-display text-xl font-bold text-white mb-1">Send a Direct Message</h3>
+                        <p class="text-xs text-slate-400 mb-6">Reach out for AI/Data Science internships, collaborations, or feedback.</p>
+
+                        <form id="contact-form" class="space-y-4">
+                            <div>
+                                <label for="sender-name" class="block text-xs font-medium text-slate-300 mb-1.5">Your Name</label>
+                                <input id="sender-name" type="text" required placeholder="Alex Rivera" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-white/40 transition-colors">
+                            </div>
+                            <div>
+                                <label for="sender-email" class="block text-xs font-medium text-slate-300 mb-1.5">Email Address</label>
+                                <input id="sender-email" type="email" required placeholder="alex@company.com" class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-white/40 transition-colors">
+                            </div>
+                            <div>
+                                <label for="sender-message" class="block text-xs font-medium text-slate-300 mb-1.5">Message</label>
+                                <textarea id="sender-message" rows="4" required placeholder="Hi Aruli, let's connect regarding an internship..." class="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-white/40 transition-colors resize-none"></textarea>
+                            </div>
+                            <button type="submit" class="w-full py-3.5 rounded-xl accent-gradient-btn text-obsidian font-bold text-sm hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-paper-plane"></i>
+                                Send Message
+                            </button>
+                        </form>
+
+                        <div id="form-success" class="hidden text-center py-8 space-y-3">
+                            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 text-2xl">
+                                <i class="fa-solid fa-check"></i>
+                            </div>
+                            <h4 class="font-display text-lg font-bold text-white">Message Sent!</h4>
+                            <p class="text-xs text-slate-300 max-w-xs mx-auto">Thank you for reaching out to Aruli G K. You can also connect directly via email or LinkedIn.</p>
+                            <button id="reset-form-btn" class="mt-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-colors">Send Another Message</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-white/10 py-8 px-4 sm:px-6 lg:px-8 mt-10 pb-24 sm:pb-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <p>&copy; <span id="year"></span> Aruli G K • Dharapuram/Tiruppur, TN. Crafted in 3D with Three.js.</p>
+            <div class="flex items-center gap-5">
+                <a href="https://github.com/Aruligk" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">GitHub</a>
+                <a href="https://www.linkedin.com/in/aruli-g-k-5175432a3" target="_blank" rel="noopener noreferrer" class="hover:text-white transition-colors">LinkedIn</a>
+                <a href="mailto:tamilaruli@gmail.com" class="hover:text-white transition-colors">Email</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- PROJECT DETAILS MODAL -->
+    <div id="project-modal" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-panel rounded-3xl max-w-lg w-full border accent-border p-6 sm:p-8 relative shadow-2xl">
+            <button id="close-project-modal" aria-label="Close Project Details" class="absolute top-5 right-5 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div id="project-modal-content"></div>
+        </div>
+    </div>
+
+    <!-- INTERACTIVE RESUME MODAL -->
+    <div id="resume-modal" class="fixed inset-0 z-[95] hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div id="resume-printable" class="glass-panel rounded-3xl max-w-3xl w-full max-h-[88vh] overflow-y-auto border accent-border p-6 sm:p-8 relative shadow-2xl">
+            <div class="no-print absolute top-5 right-5 flex items-center gap-2">
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl accent-bg-soft border accent-border text-xs font-semibold text-white hover:brightness-125 transition-all">
+                    <i class="fa-solid fa-print accent-text"></i> Print / Save PDF
+                </button>
+                <button id="close-resume-btn" aria-label="Close Resume Modal" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="border-b border-white/10 pb-5 mb-6 pr-36">
+                <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">ARULI G K</h2>
+                <p class="accent-text font-medium text-sm mt-1">AI & Data Science Engineering Student</p>
+                <p class="text-xs text-slate-400 mt-2">
+                    Dharapuram/Tiruppur, TN &nbsp;|&nbsp; +91 8778969843 &nbsp;|&nbsp; tamilaruli@gmail.com &nbsp;|&nbsp; github.com/Aruligk
+                </p>
+            </div>
+
+            <div class="space-y-5 text-sm text-slate-300">
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-widest accent-text mb-1.5">Professional Summary</h3>
+                    <p class="leading-relaxed text-xs sm:text-sm">
+                        B.Tech Artificial Intelligence and Data Science student (CGPA 7.2) with a strong academic foundation in Python programming and practical experience building and publishing live AI and web-based projects. Comfortable with Git, GitHub, VS Code, and MS Office. Seeking an entry-level or internship role in AI/Data Science.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-indigo-400 mb-2">Technical Skills</h3>
+                        <ul class="space-y-1.5 text-xs">
+                            <li><strong class="text-white">Languages:</strong> Python</li>
+                            <li><strong class="text-white">Web Dev:</strong> HTML5, CSS3 (Grid, Flexbox)</li>
+                            <li><strong class="text-white">Tools:</strong> Git, GitHub, VS Code, Render, MS Word, MS Excel, PowerPoint</li>
+                            <li><strong class="text-white">AI Tools:</strong> ChatGPT, Claude</li>
+                            <li><strong class="text-white">Spoken:</strong> English, Tamil</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-purple-400 mb-2">Education</h3>
+                        <ul class="space-y-2 text-xs">
+                            <li>
+                                <strong class="text-white block">B.Tech, AI & Data Science (2023 – 2027)</strong>
+                                Erode Sengunthar Engineering College, Erode | CGPA: 7.2
+                            </li>
+                            <li>
+                                <strong class="text-white block">HSC, Computer Science (2023)</strong>
+                                Veveaham Matric Hr. Sec. School, Dharapuram | 72%
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-widest accent-text mb-1.5">Internship Experience</h3>
+                    <p class="text-white font-semibold text-sm">Intern — Shanthi IT Solutions, Chennai</p>
+                    <p class="text-xs text-slate-300 mt-1">
+                        Gained exposure to the web application development lifecycle (design, implementation, maintenance) and assisted with real development and debugging tasks under senior guidance.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-widest accent-text mb-1.5">Projects</h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        <strong>Live AI Apps (Render):</strong> UPIShield AI, AquaGuard AI, TrafficSense AI, SkillMatch AI, FreshGuard AI.<br>
+                        <strong>Web Development:</strong> LIC Agent Details Website — lightweight, mobile-responsive HTML5/CSS3 (CSS Grid, Flexbox, sticky nav) architecture published on GitHub.
+                    </p>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-widest accent-text mb-1.5">Strengths</h3>
+                    <p class="text-xs text-slate-300">
+                        Self-driven learner • Independent full-project builder • AI-accelerated rapid prototyping (ChatGPT, Claude).
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Engine: Three.js 3D Scene, 3D Skill Globe, Scroll-to-Top, Theme Switcher & Interactions -->
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        /* =========================================================
+           1. THEME DEFINITIONS (Updates CSS Variables + Three.js)
+        ========================================================= */
+        const THEMES = {
+            cyan:    { hex: '#00f0ff', rgb: '0, 240, 255',   secHex: '#6366f1', secRgb: '99, 102, 241',  threePrimary: 0x00f0ff, threeSecondary: 0x6366f1, name: 'Cyber Cyan' },
+            violet:  { hex: '#a855f7', rgb: '168, 85, 247',  secHex: '#ec4899', secRgb: '236, 72, 153',  threePrimary: 0xa855f7, threeSecondary: 0xec4899, name: 'Quantum Violet' },
+            emerald: { hex: '#10b981', rgb: '16, 185, 129',  secHex: '#06b6d4', secRgb: '6, 182, 212',   threePrimary: 0x10b981, threeSecondary: 0x06b6d4, name: 'Matrix Emerald' }
+        };
+        let activeThemeKey = 'cyan';
+
+        /* =========================================================
+           2. THREE.JS 3D NEURAL-NETWORK, WIREFRAME & SHARDS SCENE
+        ========================================================= */
+        let scene, camera, renderer, particlesMesh, linesMesh, wireMesh, innerCore, shardsGroup;
+        let mouseX = 0, mouseY = 0, targetX = 0, targetY = 0, scrollY = 0;
+        let isMotionPaused = false, isWarpMode = false;
+        let shockwaveRadius = 0, shockwaveActive = false;
+
+        function initThreeJS() {
+            const canvas = document.getElementById('bg-canvas');
+            if (!canvas || typeof THREE === 'undefined') return;
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x040714, 0.028);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 120);
+            camera.position.z = 17;
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            // Neural Network Particle Constellation
+            const nodeCount = window.innerWidth < 768 ? 75 : 130;
+            const nodePositions = new Float32Array(nodeCount * 3);
+            const nodeData = [];
+
+            for (let i = 0; i < nodeCount; i++) {
+                nodePositions[i * 3]     = (Math.random() - 0.5) * 34;
+                nodePositions[i * 3 + 1] = (Math.random() - 0.5) * 24;
+                nodePositions[i * 3 + 2] = (Math.random() - 0.5) * 22;
+                nodeData.push({
+                    vx: (Math.random() - 0.5) * 0.016,
+                    vy: (Math.random() - 0.5) * 0.016,
+                    vz: (Math.random() - 0.5) * 0.016
+                });
+            }
+
+            const particlesGeo = new THREE.BufferGeometry();
+            particlesGeo.setAttribute('position', new THREE.BufferAttribute(nodePositions, 3));
+
+            const particlesMat = new THREE.PointsMaterial({
+                size: 0.19,
+                color: THEMES.cyan.threePrimary,
+                transparent: true,
+                opacity: 0.9,
+                blending: THREE.AdditiveBlending
+            });
+            particlesMesh = new THREE.Points(particlesGeo, particlesMat);
+            scene.add(particlesMesh);
+
+            // Connecting Neural Lines
+            const maxConnections = nodeCount * 6;
+            const linePositions = new Float32Array(maxConnections * 6);
+            const linesGeo = new THREE.BufferGeometry();
+            linesGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3));
+
+            const linesMat = new THREE.LineBasicMaterial({
+                color: THEMES.cyan.threePrimary,
+                transparent: true,
+                opacity: 0.15,
+                blending: THREE.AdditiveBlending
+            });
+            linesMesh = new THREE.LineSegments(linesGeo, linesMat);
+            scene.add(linesMesh);
+
+            // Central Wireframe Icosahedron + Torus Knot Core
+            const icoMat = new THREE.MeshBasicMaterial({
+                color: THEMES.cyan.threeSecondary,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.2
+            });
+            wireMesh = new THREE.Mesh(new THREE.IcosahedronGeometry(5.0, 1), icoMat);
+            wireMesh.position.set(4.5, 0.4, -4);
+            scene.add(wireMesh);
+
+            const torusMat = new THREE.MeshBasicMaterial({
+                color: THEMES.cyan.threePrimary,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.16
+            });
+            innerCore = new THREE.Mesh(new THREE.TorusKnotGeometry(2.0, 0.42, 72, 12), torusMat);
+            innerCore.position.set(4.5, 0.4, -4);
+            scene.add(innerCore);
+
+            // Floating 3D Geometric Shards
+            shardsGroup = new THREE.Group();
+            const shardGeo = new THREE.OctahedronGeometry(0.45, 0);
+            const shardMat = new THREE.MeshBasicMaterial({
+                color: THEMES.cyan.threePrimary,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.35
+            });
+            for (let i = 0; i < 14; i++) {
+                const shard = new THREE.Mesh(shardGeo, shardMat);
+                shard.position.set(
+                    (Math.random() - 0.5) * 28,
+                    (Math.random() - 0.5) * 20,
+                    (Math.random() - 0.5) * 14
+                );
+                shard.userData = {
+                    rx: (Math.random() - 0.5) * 0.02,
+                    ry: (Math.random() - 0.5) * 0.02,
+                    floatOffset: Math.random() * Math.PI * 2
+                };
+                shardsGroup.add(shard);
+            }
+            scene.add(shardsGroup);
+
+            // Events: Mouse Parallax, Background Shockwave Click, Scroll Depth
+            window.addEventListener('mousemove', (e) => {
+                mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+                mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+            });
+
+            window.addEventListener('click', (e) => {
+                // Trigger 3D shockwave pulse when clicking non-interactive areas
+                if (!e.target.closest('button, a, input, textarea, #skill-globe-stage')) {
+                    shockwaveRadius = 0.5;
+                    shockwaveActive = true;
+                }
+            });
+
+            window.addEventListener('scroll', () => {
+                scrollY = window.scrollY || window.pageYOffset;
+            }, { passive: true });
+
+            window.addEventListener('resize', () => {
+                if (!camera || !renderer) return;
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            let clockTime = 0;
+            function animate() {
+                requestAnimationFrame(animate);
+                if (isMotionPaused) return;
+
+                clockTime += 0.012;
+                const speed = isWarpMode ? 3.8 : 1.0;
+
+                // Smooth camera parallax + scroll-driven 3D flight
+                const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                const scrollProgress = scrollY / maxScroll;
+
+                targetX += (mouseX * 2.0 - targetX) * 0.045;
+                targetY += (-mouseY * 1.5 - targetY) * 0.045;
+                camera.position.x = targetX;
+                camera.position.y = targetY - scrollProgress * 6.5;
+                camera.position.z = 17 - scrollProgress * 4.5;
+                camera.rotation.z = scrollProgress * 0.14;
+                camera.lookAt(0, -scrollProgress * 6.5, -2);
+
+                // Rotate centerpiece
+                wireMesh.rotation.x += 0.0025 * speed;
+                wireMesh.rotation.y += 0.0038 * speed;
+                innerCore.rotation.x -= 0.0042 * speed;
+                innerCore.rotation.y += 0.0052 * speed;
+
+                // Animate geometric shards
+                shardsGroup.children.forEach((shard) => {
+                    shard.rotation.x += shard.userData.rx * speed;
+                    shard.rotation.y += shard.userData.ry * speed;
+                    shard.position.y += Math.sin(clockTime + shard.userData.floatOffset) * 0.006;
+                });
+
+                // Shockwave expansion
+                if (shockwaveActive) {
+                    shockwaveRadius += 0.45;
+                    const pulseScale = 1 + Math.max(0, (12 - shockwaveRadius) * 0.015);
+                    wireMesh.scale.set(pulseScale, pulseScale, pulseScale);
+                    if (shockwaveRadius > 26) {
+                        shockwaveActive = false;
+                        wireMesh.scale.set(1, 1, 1);
+                    }
+                }
+
+                // Update particles & neural lines
+                const posAttr = particlesMesh.geometry.attributes.position;
+                const posArr = posAttr.array;
+
+                for (let i = 0; i < nodeCount; i++) {
+                    const idx = i * 3;
+                    posArr[idx]     += nodeData[i].vx * speed;
+                    posArr[idx + 1] += nodeData[i].vy * speed;
+                    posArr[idx + 2] += (nodeData[i].vz + (isWarpMode ? 0.08 : 0)) * speed;
+
+                    if (shockwaveActive) {
+                        const dist = Math.hypot(posArr[idx], posArr[idx + 1], posArr[idx + 2]);
+                        if (Math.abs(dist - shockwaveRadius) < 1.6 && dist > 0.1) {
+                            posArr[idx]     += (posArr[idx] / dist) * 0.18;
+                            posArr[idx + 1] += (posArr[idx + 1] / dist) * 0.18;
+                            posArr[idx + 2] += (posArr[idx + 2] / dist) * 0.18;
+                        }
+                    }
+
+                    if (posArr[idx] > 17 || posArr[idx] < -17) nodeData[i].vx *= -1;
+                    if (posArr[idx + 1] > 12 || posArr[idx + 1] < -12) nodeData[i].vy *= -1;
+                    if (posArr[idx + 2] > 11) posArr[idx + 2] = -11;
+                    if (posArr[idx + 2] < -11) posArr[idx + 2] = 11;
+                }
+                posAttr.needsUpdate = true;
+
+                // Rebuild nearby neural connections
+                const lineAttr = linesMesh.geometry.attributes.position;
+                const lineArr = lineAttr.array;
+                let lineIdx = 0;
+                const maxDistSq = 18;
+
+                for (let i = 0; i < nodeCount; i++) {
+                    for (let j = i + 1; j < nodeCount; j++) {
+                        if (lineIdx >= maxConnections * 6) break;
+                        const dx = posArr[i * 3] - posArr[j * 3];
+                        const dy = posArr[i * 3 + 1] - posArr[j * 3 + 1];
+                        const dz = posArr[i * 3 + 2] - posArr[j * 3 + 2];
+                        if (dx * dx + dy * dy + dz * dz < maxDistSq) {
+                            lineArr[lineIdx++] = posArr[i * 3];
+                            lineArr[lineIdx++] = posArr[i * 3 + 1];
+                            lineArr[lineIdx++] = posArr[i * 3 + 2];
+                            lineArr[lineIdx++] = posArr[j * 3];
+                            lineArr[lineIdx++] = posArr[j * 3 + 1];
+                            lineArr[lineIdx++] = posArr[j * 3 + 2];
+                        }
+                    }
+                }
+                linesMesh.geometry.setDrawRange(0, lineIdx / 3);
+                lineAttr.needsUpdate = true;
+
+                renderer.render(scene, camera);
+            }
+            animate();
+        }
+
+        window.onload = function () {
+            initThreeJS();
+            initSkillGlobe();
+        };
+
+        /* =========================================================
+           3. 3D HUD CONTROLS (WARP, THEME SWITCHER, PLAY/PAUSE)
+        ========================================================= */
+        function applyTheme(key) {
+            const t = THEMES[key];
+            if (!t) return;
+            activeThemeKey = key;
+
+            const root = document.documentElement;
+            root.style.setProperty('--accent', t.hex);
+            root.style.setProperty('--accent-rgb', t.rgb);
+            root.style.setProperty('--accent-secondary', t.secHex);
+            root.style.setProperty('--accent-secondary-rgb', t.secRgb);
+
+            if (particlesMesh) particlesMesh.material.color.setHex(t.threePrimary);
+            if (linesMesh) linesMesh.material.color.setHex(t.threePrimary);
+            if (innerCore) innerCore.material.color.setHex(t.threePrimary);
+            if (wireMesh) wireMesh.material.color.setHex(t.threeSecondary);
+            if (shardsGroup) shardsGroup.children.forEach(s => s.material.color.setHex(t.threePrimary));
+
+            document.querySelectorAll('.theme-dot').forEach(dot => {
+                const isSelected = dot.dataset.theme === key;
+                dot.classList.toggle('ring-2', isSelected);
+                dot.classList.toggle('ring-white', isSelected);
+                dot.classList.toggle('scale-110', isSelected);
+                dot.classList.toggle('opacity-75', !isSelected);
+            });
+            showToast(`3D Theme: ${t.name}`);
+        }
+
+        document.querySelectorAll('.theme-dot').forEach(dot => {
+            dot.addEventListener('click', () => applyTheme(dot.dataset.theme));
+        });
+
+        document.getElementById('warp-toggle-btn').addEventListener('click', () => {
+            isWarpMode = !isWarpMode;
+            document.getElementById('warp-label').textContent = isWarpMode ? 'Hyper' : 'Warp';
+            showToast(isWarpMode ? '3D Hyperspace Warp Engaged' : '3D Speed Restored');
+        });
+
+        document.getElementById('motion-toggle-btn').addEventListener('click', () => {
+            isMotionPaused = !isMotionPaused;
+            document.getElementById('motion-icon').className = isMotionPaused ? 'fa-solid fa-play text-emerald-400' : 'fa-solid fa-pause accent-text';
+            document.getElementById('motion-label').textContent = isMotionPaused ? 'Paused' : '3D On';
+        });
+
+        /* =========================================================
+           4. BOTTOM-LEFT SCROLL-TO-TOP BUTTON WITH SVG PROGRESS RING
+        ========================================================= */
+        const scrollTopBtn = document.getElementById('scroll-top-btn');
+        const progressCircle = document.getElementById('scroll-progress-circle');
+        const circumference = 2 * Math.PI * 23; // ~144.51
+
+        function updateScrollTopButton() {
+            const currentScroll = window.scrollY || document.documentElement.scrollTop;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = docHeight > 0 ? Math.min(1, currentScroll / docHeight) : 0;
+
+            progressCircle.style.strokeDashoffset = circumference - (progress * circumference);
+
+            if (currentScroll > 250) {
+                scrollTopBtn.classList.add('visible');
+            } else {
+                scrollTopBtn.classList.remove('visible');
+            }
+        }
+
+        window.addEventListener('scroll', updateScrollTopButton, { passive: true });
+        scrollTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        /* =========================================================
+           5. ANIMATED TYPING SUBTITLE
+        ========================================================= */
+        const roles = ['AI & Data Science Engineer', 'Python & Web Developer', 'Builder of Live AI Apps'];
+        const typedEl = document.getElementById('typed-text');
+        let rIdx = 0, cIdx = 0, deleting = false;
+
+        function typeLoop() {
+            const word = roles[rIdx];
+            typedEl.textContent = deleting ? word.substring(0, cIdx - 1) : word.substring(0, cIdx + 1);
+            cIdx += deleting ? -1 : 1;
+
+            if (!deleting && cIdx === word.length) {
+                deleting = true;
+                setTimeout(typeLoop, 1800);
+                return;
+            }
+            if (deleting && cIdx === 0) {
+                deleting = false;
+                rIdx = (rIdx + 1) % roles.length;
+            }
+            setTimeout(typeLoop, deleting ? 42 : 78);
+        }
+        typeLoop();
+
+        /* =========================================================
+           6. HOLOGRAPHIC PROFILE CARD 3D TILT + SPECULAR GLARE
+        ========================================================= */
+        const holoCard = document.getElementById('holo-profile-card');
+        if (holoCard) {
+            holoCard.addEventListener('mousemove', (e) => {
+                if (window.innerWidth < 768) return;
+                const rect = holoCard.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const rx = ((y / rect.height) - 0.5) * -14;
+                const ry = ((x / rect.width) - 0.5) * 14;
+                holoCard.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale3d(1.02, 1.02, 1.02)`;
+                holoCard.style.setProperty('--glare-x', `${(x / rect.width) * 100}%`);
+                holoCard.style.setProperty('--glare-y', `${(y / rect.height) * 100}%`);
+            });
+            holoCard.addEventListener('mouseleave', () => {
+                holoCard.style.transform = 'rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+            });
+        }
+
+        /* =========================================================
+           7. PROJECTS DATA, RENDERING, FILTERING & DETAILS MODAL
+        ========================================================= */
+        const PROJECTS = [
+            {
+                id: 'upishield',
+                title: 'UPIShield AI',
+                category: 'ai',
+                badge: 'AI App',
+                icon: 'fa-shield-halved',
+                iconColor: 'text-cyan-400',
+                shortDesc: 'AI-powered UPI fraud & scam detection web app deployed on Render.',
+                fullDesc: 'UPIShield AI helps users evaluate suspicious UPI payment requests, links, and transaction patterns using AI-driven risk analysis to prevent digital payment scams.',
+                tags: ['Python', 'AI Security', 'Render'],
+                url: 'https://upishield-ai-9tqa.onrender.com/',
+                cta: 'Live Demo ↗'
+            },
+            {
+                id: 'aquaguard',
+                title: 'AquaGuard AI',
+                category: 'ai',
+                badge: 'AI App',
+                icon: 'fa-droplet',
+                iconColor: 'text-sky-400',
+                shortDesc: 'Smart AI water quality monitoring & safety analysis platform.',
+                fullDesc: 'AquaGuard AI analyzes water quality indicators and provides real-time safety assessments and actionable recommendations for cleaner water management.',
+                tags: ['Python', 'Data Analysis', 'Render'],
+                url: 'https://aquaguard-ai-krgm.onrender.com/',
+                cta: 'Live Demo ↗'
+            },
+            {
+                id: 'trafficsense',
+                title: 'TrafficSense AI',
+                category: 'ai',
+                badge: 'AI App',
+                icon: 'fa-traffic-light',
+                iconColor: 'text-indigo-400',
+                shortDesc: 'Intelligent traffic monitoring and predictive analysis system.',
+                fullDesc: 'TrafficSense AI evaluates traffic density and congestion patterns to deliver predictive insights for smarter urban mobility and route planning.',
+                tags: ['AI Modeling', 'Analytics', 'Render'],
+                url: 'https://trafficsense-ai-8jdj.onrender.com/',
+                cta: 'Live Demo ↗'
+            },
+            {
+                id: 'skillmatch',
+                title: 'SkillMatch AI',
+                category: 'ai',
+                badge: 'AI App',
+                icon: 'fa-wand-magic-sparkles',
+                iconColor: 'text-purple-400',
+                shortDesc: 'AI-driven skill matching and career readiness tool.',
+                fullDesc: 'SkillMatch AI aligns candidate skill profiles with target industry roles, highlighting strengths and skill gaps to accelerate career readiness.',
+                tags: ['Python', 'Career AI', 'Render'],
+                url: 'https://skillmatch-ai-x0um.onrender.com/',
+                cta: 'Live Demo ↗'
+            },
+            {
+                id: 'freshguard',
+                title: 'FreshGuard AI',
+                category: 'ai',
+                badge: 'AI App',
+                icon: 'fa-leaf',
+                iconColor: 'text-emerald-400',
+                shortDesc: 'AI freshness detection and food spoilage monitoring app.',
+                fullDesc: 'FreshGuard AI assists in evaluating produce freshness and detecting spoilage early to reduce food waste and improve quality control.',
+                tags: ['AI Detection', 'Quality Tech', 'Render'],
+                url: 'https://freshguard-ai-dcmo.onrender.com/',
+                cta: 'Live Demo ↗'
+            },
+            {
+                id: 'lic-agent',
+                title: 'LIC Agent Details Website',
+                category: 'web',
+                badge: 'Web Dev',
+                icon: 'fa-building-columns',
+                iconColor: 'text-amber-400',
+                shortDesc: 'Responsive HTML5 & CSS3 informational website with zero-JS architecture.',
+                fullDesc: 'Built and published a lightweight, mobile-responsive informational website using pure HTML5 and CSS3 (CSS Grid, Flexbox, sticky navigation), version-controlled with Git and hosted on GitHub.',
+                tags: ['HTML5', 'CSS3 Grid & Flex', 'GitHub'],
+                url: 'https://github.com/Aruligk',
+                cta: 'GitHub ↗'
+            }
+        ];
+
+        const projectsGrid = document.getElementById('projects-grid');
+
+        function renderProjects(filter = 'all') {
+            const list = filter === 'all' ? PROJECTS : PROJECTS.filter(p => p.category === filter);
+            projectsGrid.innerHTML = list.map(p => `
+                <article class="tilt-card glass-card rounded-2xl p-6 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-5">
+                            <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center ${p.iconColor} text-xl">
+                                <i class="fa-solid ${p.icon}"></i>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold accent-bg-soft accent-text border accent-border">${p.badge}</span>
+                        </div>
+                        <h3 class="font-display text-xl font-bold text-white mb-2">${p.title}</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-5">${p.shortDesc}</p>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap gap-2 mb-5">
+                            ${p.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-white/5 text-xs text-slate-300 border border-white/10">${t}</span>`).join('')}
+                        </div>
+                        <div class="flex gap-2.5">
+                            <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl accent-bg-soft hover:brightness-125 accent-text font-semibold text-xs sm:text-sm border accent-border transition-all">
+                                ${p.cta}
+                            </a>
+                            <button onclick="openProjectModal('${p.id}')" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-200 hover:text-white font-semibold text-xs sm:text-sm border border-white/10 transition-colors">
+                                Details
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+
+            attachTiltSpotlightListeners();
+        }
+
+        renderProjects('all');
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderProjects(btn.dataset.filter);
+            });
+        });
+
+        const projectModal = document.getElementById('project-modal');
+        const projectModalContent = document.getElementById('project-modal-content');
+
+        function openProjectModal(id) {
+            const p = PROJECTS.find(item => item.id === id);
+            if (!p) return;
+            projectModalContent.innerHTML = `
+                <div class="flex items-center gap-3.5 mb-4 pr-8">
+                    <div class="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center ${p.iconColor} text-xl">
+                        <i class="fa-solid ${p.icon}"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs font-mono accent-text uppercase">${p.badge}</span>
+                        <h3 class="font-display text-2xl font-bold text-white">${p.title}</h3>
+                    </div>
+                </div>
+                <p class="text-sm text-slate-300 leading-relaxed mb-5">${p.fullDesc}</p>
+                <div class="flex flex-wrap gap-2 mb-6">
+                    ${p.tags.map(t => `<span class="px-3 py-1 rounded-lg bg-white/5 text-xs text-slate-200 border border-white/10">${t}</span>`).join('')}
+                </div>
+                <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl accent-gradient-btn text-obsidian font-bold text-sm transition-all">
+                    Open ${p.cta}
+                </a>
+            `;
+            projectModal.classList.remove('hidden');
+            projectModal.classList.add('flex');
+        }
+
+        document.getElementById('close-project-modal').addEventListener('click', () => {
+            projectModal.classList.add('hidden');
+            projectModal.classList.remove('flex');
+        });
+        projectModal.addEventListener('click', (e) => {
+            if (e.target === projectModal) {
+                projectModal.classList.add('hidden');
+                projectModal.classList.remove('flex');
+            }
+        });
+
+        /* =========================================================
+           8. 3D TILT + RADIAL SPOTLIGHT FOR ALL .tilt-card ELEMENTS
+        ========================================================= */
+        function attachTiltSpotlightListeners() {
+            document.querySelectorAll('.tilt-card').forEach(card => {
+                card.onmousemove = (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                    if (window.innerWidth >= 768) {
+                        const rx = ((y / rect.height) - 0.5) * -9;
+                        const ry = ((x / rect.width) - 0.5) * 9;
+                        card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) scale3d(1.015, 1.015, 1.015)`;
+                    }
+                };
+                card.onmouseleave = () => {
+                    card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+                };
+            });
+        }
+        attachTiltSpotlightListeners();
+
+        /* =========================================================
+           9. INTERACTIVE 3D DRAGGABLE SKILL GLOBE
+        ========================================================= */
+        function initSkillGlobe() {
+            const stage = document.getElementById('skill-globe-stage');
+            if (!stage) return;
+
+            const skills = [
+                'Python', 'HTML5', 'CSS3', 'Git', 'GitHub', 'VS Code',
+                'ChatGPT', 'Claude', 'Render', 'Data Science', 'AI Prototyping', 'MS Office'
+            ];
+
+            const radius = Math.min(stage.clientWidth, stage.clientHeight) * 0.37;
+            const nodes = [];
+            const phi = Math.PI * (3 - Math.sqrt(5)); // Fibonacci sphere distribution
+
+            skills.forEach((label, i) => {
+                const y = 1 - (i / (skills.length - 1)) * 2;
+                const r = Math.sqrt(1 - y * y);
+                const theta = phi * i;
+
+                const el = document.createElement('div');
+                el.className = 'globe-tag';
+                el.textContent = label;
+                stage.appendChild(el);
+
+                nodes.push({
+                    el,
+                    x: Math.cos(theta) * r * radius,
+                    y: y * radius,
+                    z: Math.sin(theta) * r * radius
+                });
+            });
+
+            let rotX = 0.005, rotY = 0.008;
+            let isDragging = false, isHovering = false;
+            let lastX = 0, lastY = 0;
+
+            stage.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                lastX = e.clientX;
+                lastY = e.clientY;
+                stage.setPointerCapture(e.pointerId);
+            });
+
+            stage.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - lastX;
+                const dy = e.clientY - lastY;
+                rotY = dx * 0.006;
+                rotX = -dy * 0.006;
+                lastX = e.clientX;
+                lastY = e.clientY;
+            });
+
+            stage.addEventListener('pointerup', () => { isDragging = false; });
+            stage.addEventListener('mouseenter', () => { isHovering = true; });
+            stage.addEventListener('mouseleave', () => { isHovering = false; isDragging = false; });
+
+            function rotateGlobe() {
+                requestAnimationFrame(rotateGlobe);
+
+                if (!isDragging) {
+                    const targetSpeed = isHovering ? 0.002 : 0.007;
+                    rotY += (targetSpeed - rotY) * 0.03;
+                    rotX += (0.003 - rotX) * 0.03;
+                }
+
+                const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+                const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+
+                nodes.forEach(n => {
+                    // Rotate around X
+                    const y1 = n.y * cosX - n.z * sinX;
+                    const z1 = n.y * sinX + n.z * cosX;
+                    // Rotate around Y
+                    const x2 = n.x * cosY + z1 * sinY;
+                    const z2 = -n.x * sinY + z1 * cosY;
+
+                    n.x = x2; n.y = y1; n.z = z2;
+
+                    const perspective = 320 / (320 - n.z);
+                    const scale = Math.max(0.55, perspective * 0.92);
+                    const opacity = Math.max(0.22, (n.z + radius) / (2 * radius) + 0.15);
+
+                    n.el.style.transform = `translate(-50%, -50%) translate3d(${n.x}px, ${n.y}px, 0) scale(${scale.toFixed(2)})`;
+                    n.el.style.opacity = Math.min(1, opacity).toFixed(2);
+                    n.el.style.zIndex = Math.round(n.z + radius);
+                });
+            }
+            rotateGlobe();
+        }
+
+        /* =========================================================
+           10. SCROLL REVEAL & ANIMATED SKILL BARS
+        ========================================================= */
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                    entry.target.querySelectorAll('.skill-bar-fill').forEach(bar => {
+                        bar.style.width = bar.dataset.width;
+                    });
+                }
+            });
+        }, { threshold: 0.12 });
+
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        /* =========================================================
+           11. MOBILE MENU, RESUME MODAL, CLIPBOARD & CONTACT FORM
+        ========================================================= */
+        const mobileMenu = document.getElementById('mobile-menu');
+        document.getElementById('mobile-menu-btn').addEventListener('click', () => mobileMenu.classList.toggle('hidden'));
+        document.querySelectorAll('.mobile-link').forEach(l => l.addEventListener('click', () => mobileMenu.classList.add('hidden')));
+
+        const resumeModal = document.getElementById('resume-modal');
+        function openResume() { resumeModal.classList.remove('hidden'); resumeModal.classList.add('flex'); }
+        function closeResume() { resumeModal.classList.add('hidden'); resumeModal.classList.remove('flex'); }
+
+        document.getElementById('open-resume-btn').addEventListener('click', openResume);
+        document.getElementById('hero-resume-btn').addEventListener('click', openResume);
+        document.getElementById('close-resume-btn').addEventListener('click', closeResume);
+        resumeModal.addEventListener('click', (e) => { if (e.target === resumeModal) closeResume(); });
+
+        function copyToClipboard(text, label) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(`${label} copied: ${text}`);
+            } catch {
+                showToast(`${label}: ${text}`);
+            }
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'glass-panel border accent-border text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 transition-all duration-300 translate-x-6 opacity-0';
+            toast.innerHTML = `<i class="fa-solid fa-circle-check accent-text"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-x-6', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('translate-x-6', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        const contactForm = document.getElementById('contact-form');
+        const formSuccess = document.getElementById('form-success');
+        contactForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            contactForm.classList.add('hidden');
+            formSuccess.classList.remove('hidden');
+            showToast('Message sent successfully!');
+        });
+        document.getElementById('reset-form-btn').addEventListener('click', () => {
+            contactForm.reset();
+            formSuccess.classList.add('hidden');
+            contactForm.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
